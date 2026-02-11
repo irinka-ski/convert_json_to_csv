@@ -97,3 +97,23 @@ def test_cli_config_file(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     rows = read_csv(output_path)
     assert rows == [{"id": "10", "name": "Config"}]
+
+
+def test_cli_missing_input_file_has_clear_message(tmp_path: Path) -> None:
+    output_path = tmp_path / "out" / "output.csv"
+    config_path = tmp_path / "config.json"
+    missing_input = tmp_path / "missing.json"
+    config_path.write_text(
+        json.dumps({"input": str(missing_input), "output": str(output_path)}),
+        encoding="utf-8",
+    )
+
+    result = subprocess.run(
+        ["python", "json_to_csv.py", "--config", str(config_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode != 0
+    assert "Input file not found" in result.stderr

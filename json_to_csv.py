@@ -107,7 +107,12 @@ def parse_args() -> argparse.Namespace:
 
 def main() -> None:
     args = parse_args()
-    convert_json_to_csv(args.input, args.output)
+    try:
+        convert_json_to_csv(args.input, args.output)
+    except FileNotFoundError as error:
+        raise SystemExit(
+            f"Input file not found: {args.input}. Put your JSON file at this path or update config.json."
+        ) from error
 
 
 if __name__ == "__main__":

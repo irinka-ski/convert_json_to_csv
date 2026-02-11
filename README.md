@@ -18,7 +18,17 @@ pip install -e .
 - `data` — сюда клади исходный JSON (например, `data/input.json`),
 - `result` — сюда будет записываться CSV (например, `result/output.csv`).
 
-`config.json` по умолчанию уже настроен на эти пути.
+`config.json` по умолчанию уже настроен на эти пути, а пример входного файла уже лежит в `data/input.json`.
+
+
+### Быстрый запуск (без доп. настроек)
+Из корня проекта просто выполни:
+
+```bash
+python json_to_csv.py --config ./config.json
+```
+
+После запуска CSV появится в `result/output.csv`.
 
 ## Где указывать путь к файлам
 Нужно передать **два пути**:
@@ -72,6 +82,9 @@ json-to-csv --config ./config.json --output ./another/output.csv
 ```bash
 python json_to_csv.py --config ./config.json
 ```
+
+> Если видишь ошибку `Input file not found`, значит по пути из `config.json` нет JSON-файла.
+> Либо положи файл в `data/input.json`, либо поменяй пути в `config.json`.
 
 ## Формат входных данных
 Корневой элемент должен быть массивом объектов:
