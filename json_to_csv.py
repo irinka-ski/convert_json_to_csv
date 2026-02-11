@@ -33,24 +33,30 @@ def _collect_headers(rows: list[dict[str, Any]]) -> list[str]:
 
 
 def convert_json_to_csv(input_path: Path, output_path: Path) -> None:
-    """Convert a JSON array of objects to CSV.
+    """Convert JSON object(s) to CSV.
 
     Args:
         input_path: Path to source JSON file.
         output_path: Path to destination CSV file.
 
     Raises:
-        ValueError: If JSON root is not a list of objects.
+        ValueError: If JSON root is not an object or a list of objects.
     """
     with input_path.open("r", encoding="utf-8") as input_file:
         data = json.load(input_file)
 
-    if not isinstance(data, list):
-        raise ValueError("JSON root element must be an array of objects")
-    if any(not isinstance(item, dict) for item in data):
+    if isinstance(data, dict):
+        rows: list[dict[str, Any]] = [data]
+    elif isinstance(data, list):
+        if any(not isinstance(item, dict) for item in data):
+            raise ValueError("Each array element must be a JSON object")
+        rows = data
+    else:
+        raise ValueError("JSON root element must be an object or an array of objects")
+
+    if any(not isinstance(item, dict) for item in rows):
         raise ValueError("Each array element must be a JSON object")
 
-    rows: list[dict[str, Any]] = data
     headers = _collect_headers(rows)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -144,6 +150,8 @@ def main() -> None:
         raise SystemExit(
             f"Input file not found: {args.input}. Put your JSON file at this path or update config.json."
         ) from error
+    except ValueError as error:
+        raise SystemExit(f"Invalid JSON structure: {error}") from error
 
 
 if __name__ == "__main__":

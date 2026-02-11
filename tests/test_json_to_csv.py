@@ -32,14 +32,16 @@ def test_convert_json_to_csv_success(tmp_path: Path) -> None:
     ]
 
 
-def test_convert_json_to_csv_requires_list_root(tmp_path: Path) -> None:
+def test_convert_json_to_csv_accepts_object_root(tmp_path: Path) -> None:
     input_path = tmp_path / "input.json"
     output_path = tmp_path / "output.csv"
 
     input_path.write_text(json.dumps({"id": 1}), encoding="utf-8")
 
-    with pytest.raises(ValueError, match="root element"):
-        convert_json_to_csv(input_path, output_path)
+    convert_json_to_csv(input_path, output_path)
+
+    rows = read_csv(output_path)
+    assert rows == [{"id": "1"}]
 
 
 def test_convert_json_to_csv_requires_object_items(tmp_path: Path) -> None:
