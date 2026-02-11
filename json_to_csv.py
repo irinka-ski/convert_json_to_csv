@@ -65,8 +65,14 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
             "Convert JSON file to CSV. "
-            "Specify paths either as positional arguments or with --input/--output."
+            "Specify paths as positional arguments, with --input/--output, "
+            "or via JSON config file."
         )
+    )
+    parser.add_argument(
+        "--config",
+        type=Path,
+        help="Path to JSON config file with input/output fields",
     )
     parser.add_argument("input", nargs="?", type=Path, help="Path to source JSON file")
     parser.add_argument("output", nargs="?", type=Path, help="Path to destination CSV file")
@@ -76,8 +82,23 @@ def parse_args() -> argparse.Namespace:
 
     input_path = args.input_opt or args.input
     output_path = args.output_opt or args.output
+
+    if args.config is not None:
+        with args.config.open("r", encoding="utf-8") as config_file:
+            config = json.load(config_file)
+        if not isinstance(config, dict):
+            raise ValueError("Config file must contain a JSON object")
+        config_input = config.get("input")
+        config_output = config.get("output")
+        if config_input is not None and input_path is None:
+            input_path = Path(config_input)
+        if config_output is not None and output_path is None:
+            output_path = Path(config_output)
+
     if input_path is None or output_path is None:
-        parser.error("Specify both input and output paths.")
+        parser.error(
+            "Specify both input and output paths (args, --input/--output, or --config)."
+        )
 
     args.input = input_path
     args.output = output_path

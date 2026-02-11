@@ -74,3 +74,26 @@ def test_cli_named_paths(tmp_path: Path) -> None:
     assert result.returncode == 0, result.stderr
     rows = read_csv(output_path)
     assert rows == [{"id": "1", "name": "Alice"}]
+
+
+def test_cli_config_file(tmp_path: Path) -> None:
+    input_path = tmp_path / "input.json"
+    output_path = tmp_path / "from_config" / "output.csv"
+    config_path = tmp_path / "config.json"
+
+    input_path.write_text(json.dumps([{"id": 10, "name": "Config"}]), encoding="utf-8")
+    config_path.write_text(
+        json.dumps({"input": str(input_path), "output": str(output_path)}),
+        encoding="utf-8",
+    )
+
+    result = subprocess.run(
+        ["python", "json_to_csv.py", "--config", str(config_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    rows = read_csv(output_path)
+    assert rows == [{"id": "10", "name": "Config"}]

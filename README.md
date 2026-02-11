@@ -13,6 +13,13 @@
 pip install -e .
 ```
 
+## Структура проекта по умолчанию
+В репозитории уже добавлены папки:
+- `data` — сюда клади исходный JSON (например, `data/input.json`),
+- `result` — сюда будет записываться CSV (например, `result/output.csv`).
+
+`config.json` по умолчанию уже настроен на эти пути.
+
 ## Где указывать путь к файлам
 Нужно передать **два пути**:
 1. Путь к исходному JSON-файлу.
@@ -35,12 +42,35 @@ json-to-csv --input ./data/input.json --output ./result/output.csv
 json-to-csv /home/user/data/input.json /home/user/export/output.csv
 ```
 
+### Вариант 3: JSON-файл конфигурации
+Создай файл `config.json` с путями:
+
+```json
+{
+  "input": "data/input.json",
+  "output": "result/output.csv"
+}
+```
+
+И запусти:
+
+```bash
+json-to-csv --config ./config.json
+```
+
+CLI-аргументы имеют приоритет над конфигом. Например, можно взять вход из конфига,
+а выход переопределить вручную:
+
+```bash
+json-to-csv --config ./config.json --output ./another/output.csv
+```
+
 > Если папки для выходного файла не существует, она будет создана автоматически.
 
 или напрямую через Python:
 
 ```bash
-python json_to_csv.py ./data/input.json ./result/output.csv
+python json_to_csv.py --config ./config.json
 ```
 
 ## Формат входных данных
