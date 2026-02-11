@@ -1,0 +1,4 @@
+{
+  "input": "data/*.json",
+  "output": "result/output.csv"
+}
