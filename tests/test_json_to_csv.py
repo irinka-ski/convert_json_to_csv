@@ -32,16 +32,30 @@ def test_convert_json_to_csv_success(tmp_path: Path) -> None:
     ]
 
 
-def test_convert_json_to_csv_accepts_object_root(tmp_path: Path) -> None:
+def test_convert_json_to_csv_object_root_uses_nested_object_list(tmp_path: Path) -> None:
     input_path = tmp_path / "input.json"
     output_path = tmp_path / "output.csv"
 
-    input_path.write_text(json.dumps({"id": 1}), encoding="utf-8")
+    input_path.write_text(
+        json.dumps(
+            {
+                "source": "crm",
+                "items": [
+                    {"id": 1, "user": {"name": "Alice"}},
+                    {"id": 2, "user": {"name": "Bob"}},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
 
     convert_json_to_csv(input_path, output_path)
 
     rows = read_csv(output_path)
-    assert rows == [{"id": "1"}]
+    assert rows == [
+        {"source": "crm", "id": "1", "user.name": "Alice"},
+        {"source": "crm", "id": "2", "user.name": "Bob"},
+    ]
 
 
 def test_convert_json_to_csv_requires_object_items(tmp_path: Path) -> None:

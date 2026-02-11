@@ -20,7 +20,19 @@ def _serialize_value(value: Any) -> Primitive:
     return json.dumps(value, ensure_ascii=False)
 
 
-def _collect_headers(rows: list[dict[str, Any]]) -> list[str]:
+def _flatten_object(payload: dict[str, Any], prefix: str = "") -> dict[str, Primitive]:
+    """Flatten nested dictionaries into dot-notated columns."""
+    flat: dict[str, Primitive] = {}
+    for key, value in payload.items():
+        column = f"{prefix}.{key}" if prefix else key
+        if isinstance(value, dict):
+            flat.update(_flatten_object(value, column))
+        else:
+            flat[column] = _serialize_value(value)
+    return flat
+
+
+def _collect_headers(rows: list[dict[str, Primitive]]) -> list[str]:
     """Collect headers while preserving first-seen order."""
     headers: list[str] = []
     seen: set[str] = set()
@@ -30,6 +42,44 @@ def _collect_headers(rows: list[dict[str, Any]]) -> list[str]:
                 seen.add(key)
                 headers.append(key)
     return headers
+
+
+def _is_object_list(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(item, dict) for item in value)
+
+
+def _normalize_rows(data: Any) -> list[dict[str, Primitive]]:
+    """Normalize supported JSON roots into tabular rows."""
+    if isinstance(data, list):
+        if any(not isinstance(item, dict) for item in data):
+            raise ValueError("Each array element must be a JSON object")
+        return [_flatten_object(item) for item in data]
+
+    if not isinstance(data, dict):
+        raise ValueError("JSON root element must be an object or an array of objects")
+
+    object_lists = [
+        (key, value)
+        for key, value in data.items()
+        if _is_object_list(value)
+    ]
+
+    if object_lists:
+        selected_key, selected_rows = max(object_lists, key=lambda item: len(item[1]))
+        metadata = {
+            key: value
+            for key, value in data.items()
+            if key != selected_key and not _is_object_list(value)
+        }
+        metadata_flat = _flatten_object(metadata)
+        rows: list[dict[str, Primitive]] = []
+        for item in selected_rows:
+            row = dict(metadata_flat)
+            row.update(_flatten_object(item))
+            rows.append(row)
+        return rows
+
+    return [_flatten_object(data)]
 
 
 def convert_json_to_csv(input_path: Path, output_path: Path) -> None:
@@ -45,18 +95,7 @@ def convert_json_to_csv(input_path: Path, output_path: Path) -> None:
     with input_path.open("r", encoding="utf-8") as input_file:
         data = json.load(input_file)
 
-    if isinstance(data, dict):
-        rows: list[dict[str, Any]] = [data]
-    elif isinstance(data, list):
-        if any(not isinstance(item, dict) for item in data):
-            raise ValueError("Each array element must be a JSON object")
-        rows = data
-    else:
-        raise ValueError("JSON root element must be an object or an array of objects")
-
-    if any(not isinstance(item, dict) for item in rows):
-        raise ValueError("Each array element must be a JSON object")
-
+    rows = _normalize_rows(data)
     headers = _collect_headers(rows)
 
     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -64,9 +103,7 @@ def convert_json_to_csv(input_path: Path, output_path: Path) -> None:
         writer = csv.DictWriter(output_file, fieldnames=headers)
         writer.writeheader()
         for row in rows:
-            serialized = {key: _serialize_value(row.get(key)) for key in headers}
-            writer.writerow(serialized)
-
+            writer.writerow({key: row.get(key) for key in headers})
 
 
 
@@ -93,6 +130,7 @@ def _build_output_path(input_file: Path, output_path: Path, multiple_inputs: boo
 
     target_dir = output_path if output_path.suffix == "" else output_path.parent
     return target_dir / f"{input_file.stem}.csv"
+
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
