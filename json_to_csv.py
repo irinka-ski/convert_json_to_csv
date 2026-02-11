@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+from glob import glob
 from pathlib import Path
 from typing import Any
 
@@ -61,6 +62,32 @@ def convert_json_to_csv(input_path: Path, output_path: Path) -> None:
             writer.writerow(serialized)
 
 
+
+
+def _resolve_input_paths(input_path: Path) -> list[Path]:
+    """Resolve input path, including glob patterns like data/*.json."""
+    if input_path.exists():
+        return [input_path]
+
+    pattern = str(input_path)
+    if not any(char in pattern for char in "*?[]"):
+        raise FileNotFoundError(pattern)
+
+    matched = sorted(Path(path) for path in glob(pattern))
+    files = [path for path in matched if path.is_file()]
+    if len(files) == 0:
+        raise FileNotFoundError(pattern)
+    return files
+
+
+def _build_output_path(input_file: Path, output_path: Path, multiple_inputs: bool) -> Path:
+    """Build output path for one input file."""
+    if not multiple_inputs:
+        return output_path
+
+    target_dir = output_path if output_path.suffix == "" else output_path.parent
+    return target_dir / f"{input_file.stem}.csv"
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description=(
@@ -108,7 +135,11 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     try:
-        convert_json_to_csv(args.input, args.output)
+        input_files = _resolve_input_paths(args.input)
+        multiple_inputs = len(input_files) > 1
+        for input_file in input_files:
+            output_file = _build_output_path(input_file, args.output, multiple_inputs)
+            convert_json_to_csv(input_file, output_file)
     except FileNotFoundError as error:
         raise SystemExit(
             f"Input file not found: {args.input}. Put your JSON file at this path or update config.json."

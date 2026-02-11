@@ -18,7 +18,7 @@ pip install -e .
 - `data` — сюда клади исходный JSON (например, `data/input.json`),
 - `result` — сюда будет записываться CSV (например, `result/output.csv`).
 
-`config.json` по умолчанию уже настроен на эти пути, а пример входного файла уже лежит в `data/input.json`.
+`config.json` по умолчанию настроен на шаблон `data/*.json`: если в `data` один JSON — обработается один, если несколько — обработаются все.
 
 
 ### Быстрый запуск (без доп. настроек)
@@ -28,7 +28,8 @@ pip install -e .
 python json_to_csv.py --config ./config.json
 ```
 
-После запуска CSV появится в `result/output.csv`.
+После запуска CSV появится в `result/output.csv` (если найден один JSON).
+Если найдено несколько JSON-файлов, для каждого создастся отдельный CSV в папке `result` с тем же именем файла.
 
 ## Где указывать путь к файлам
 Нужно передать **два пути**:
@@ -57,7 +58,7 @@ json-to-csv /home/user/data/input.json /home/user/export/output.csv
 
 ```json
 {
-  "input": "data/input.json",
+  "input": "data/*.json",
   "output": "result/output.csv"
 }
 ```
@@ -67,6 +68,13 @@ json-to-csv /home/user/data/input.json /home/user/export/output.csv
 ```bash
 json-to-csv --config ./config.json
 ```
+
+
+Если у тебя в папке `data` один файл (например, `orders_2026.json`), он будет взят автоматически
+и запишется в `result/output.csv`.
+
+Если файлов несколько (`a.json`, `b.json`, ...), они все обработаются,
+а результаты появятся как `result/a.csv`, `result/b.csv`, ...
 
 CLI-аргументы имеют приоритет над конфигом. Например, можно взять вход из конфига,
 а выход переопределить вручную:
@@ -83,8 +91,8 @@ json-to-csv --config ./config.json --output ./another/output.csv
 python json_to_csv.py --config ./config.json
 ```
 
-> Если видишь ошибку `Input file not found`, значит по пути из `config.json` нет JSON-файла.
-> Либо положи файл в `data/input.json`, либо поменяй пути в `config.json`.
+> Если видишь ошибку `Input file not found`, значит по шаблону/пути из `config.json` не найден JSON-файл.
+> Положи JSON в папку `data`, либо укажи точный путь через `--input`.
 
 ## Формат входных данных
 Корневой элемент должен быть массивом объектов:

@@ -117,3 +117,55 @@ def test_cli_missing_input_file_has_clear_message(tmp_path: Path) -> None:
 
     assert result.returncode != 0
     assert "Input file not found" in result.stderr
+
+
+def test_cli_config_glob_input_file(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    input_path = data_dir / "orders_2026.json"
+    output_path = tmp_path / "out" / "output.csv"
+    config_path = tmp_path / "config.json"
+
+    input_path.write_text(json.dumps([{"id": 7, "name": "AnyFileName"}]), encoding="utf-8")
+    config_path.write_text(
+        json.dumps({"input": str(data_dir / "*.json"), "output": str(output_path)}),
+        encoding="utf-8",
+    )
+
+    result = subprocess.run(
+        ["python", "json_to_csv.py", "--config", str(config_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    rows = read_csv(output_path)
+    assert rows == [{"id": "7", "name": "AnyFileName"}]
+
+
+def test_cli_config_glob_multiple_files_processes_all(tmp_path: Path) -> None:
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    output_path = tmp_path / "out" / "output.csv"
+    config_path = tmp_path / "config.json"
+
+    (data_dir / "a.json").write_text(json.dumps([{"id": 1}]), encoding="utf-8")
+    (data_dir / "b.json").write_text(json.dumps([{"id": 2}]), encoding="utf-8")
+    config_path.write_text(
+        json.dumps({"input": str(data_dir / "*.json"), "output": str(output_path)}),
+        encoding="utf-8",
+    )
+
+    result = subprocess.run(
+        ["python", "json_to_csv.py", "--config", str(config_path)],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+
+    assert result.returncode == 0, result.stderr
+    rows_a = read_csv(output_path.parent / "a.csv")
+    rows_b = read_csv(output_path.parent / "b.csv")
+    assert rows_a == [{"id": "1"}]
+    assert rows_b == [{"id": "2"}]
