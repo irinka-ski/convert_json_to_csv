@@ -1,0 +1,12 @@
+[project]
+name = "convert-json-csv"
+version = "0.1.0"
+description = "CLI utility for converting JSON files to CSV"
+readme = "README.md"
+requires-python = ">=3.10"
+
+[project.scripts]
+json-to-csv = "json_to_csv:main"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
