@@ -156,7 +156,7 @@ def test_cli_config_glob_input_file(tmp_path: Path) -> None:
     )
 
     assert result.returncode == 0, result.stderr
-    rows = read_csv(output_path)
+    rows = read_csv(output_path.parent / "orders_2026.csv")
     assert rows == [{"id": "7", "name": "AnyFileName"}]
 
 

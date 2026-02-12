@@ -28,8 +28,7 @@ pip install -e .
 python json_to_csv.py --config ./config.json
 ```
 
-После запуска CSV появится в `result/output.csv` (если найден один JSON).
-Если найдено несколько JSON-файлов, для каждого создастся отдельный CSV в папке `result` с тем же именем файла.
+После запуска для каждого найденного JSON создаётся CSV в папке `result` с тем же именем файла (`datapoints_options.json` → `datapoints_options.csv`).
 
 
 Если корень JSON — объект и внутри него есть массив объектов (например, `items`),
@@ -76,7 +75,7 @@ json-to-csv --config ./config.json
 
 
 Если у тебя в папке `data` один файл (например, `orders_2026.json`), он будет взят автоматически
-и запишется в `result/output.csv`.
+и запишется как `result/orders_2026.csv`.
 
 Если файлов несколько (`a.json`, `b.json`, ...), они все обработаются,
 а результаты появятся как `result/a.csv`, `result/b.csv`, ...

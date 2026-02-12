@@ -123,9 +123,19 @@ def _resolve_input_paths(input_path: Path) -> list[Path]:
     return files
 
 
-def _build_output_path(input_file: Path, output_path: Path, multiple_inputs: bool) -> Path:
+def _has_glob_pattern(path: Path) -> bool:
+    """Check whether path string contains glob wildcards."""
+    return any(char in str(path) for char in "*?[]")
+
+
+def _build_output_path(
+    input_file: Path,
+    output_path: Path,
+    multiple_inputs: bool,
+    input_from_pattern: bool,
+) -> Path:
     """Build output path for one input file."""
-    if not multiple_inputs:
+    if not multiple_inputs and not input_from_pattern:
         return output_path
 
     target_dir = output_path if output_path.suffix == "" else output_path.parent
@@ -181,8 +191,11 @@ def main() -> None:
     try:
         input_files = _resolve_input_paths(args.input)
         multiple_inputs = len(input_files) > 1
+        input_from_pattern = _has_glob_pattern(args.input)
         for input_file in input_files:
-            output_file = _build_output_path(input_file, args.output, multiple_inputs)
+            output_file = _build_output_path(
+                input_file, args.output, multiple_inputs, input_from_pattern
+            )
             convert_json_to_csv(input_file, output_file)
     except FileNotFoundError as error:
         raise SystemExit(
